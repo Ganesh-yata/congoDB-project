@@ -63,4 +63,5 @@ Open browser at http://localhost:8080 (or configured port). Automated seed execu
 ================================================================================
 - GitHub Repository : https://github.com/Ganesh-yata/cognoDB-project
 - Live Hosted Demo  : https://congodb-project.onrender.com
+- Documented Video  : https://www.loom.com/share/ffadfa23d06846fc93a0680df355265b
 - Submission Email  : hr@wexa.ai 
