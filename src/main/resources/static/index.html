@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Supply Chain Graph Navigator</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8fafc; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        .card { border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
+        .step-badge { background-color: #0284c7; color: white; border-radius: 6px; padding: 4px 8px; font-weight: 600; font-size: 0.8rem; }
+        .node-pill { background: #e0f2fe; color: #0369a1; padding: 4px 10px; border-radius: 20px; font-weight: 500; font-size: 0.9rem; }
+    </style>
+</head>
+<body class="py-5">
+<div class="container" style="max-width: 860px;">
+    
+    <!-- Header -->
+    <div class="text-center mb-4">
+        <h2 class="fw-bold text-slate-800">🚚 Supply Chain Graph Navigator</h2>
+        <p class="text-muted">Real-time Multi-Hop Provenance & Shortest-Path Rerouting powered by <strong>CognoDB Cloud</strong></p>
+    </div>
+
+    <!-- Feature 1: Multi-Hop Provenance -->
+    <div class="card p-4 mb-4">
+        <h5 class="fw-bold mb-1">📍 Multi-Hop Supply Trace (4-Hop Cypher Traversal)</h5>
+        <p class="text-secondary small mb-3">Trace complete provenance: Supplier ➔ Factory ➔ Warehouse ➔ Hub ➔ PIN code.</p>
+        
+        <div class="input-group mb-3">
+            <select id="pincodeSelect" class="form-select">
+                <option value="506167">506167 (Jangaon Town)</option>
+                <option value="506244">506244 (Rayaparti)</option>
+                <option value="506001">506001 (Hanumakonda City)</option>
+                <option value="999999">999999 (Unserviced Pincode - Test Empty State)</option>
+            </select>
+            <button class="btn btn-primary px-4" onclick="tracePincode()">
+                <span id="traceSpinner" class="spinner-border spinner-border-sm me-1" style="display:none;"></span>
+                Trace Chain
+            </button>
+        </div>
+        <div id="traceResult" class="p-3 rounded" style="display:none;"></div>
+    </div>
+
+    <!-- Feature 2: Shortest Path Routing -->
+    <div class="card p-4">
+        <h5 class="fw-bold mb-1">⚡ Dynamic Shortest Path (Bypasses Blocked Routes)</h5>
+        <p class="text-secondary small mb-3">Calculates Dijkstra shortest active route between production and fulfillment hubs.</p>
+        
+        <div class="row g-2 mb-3">
+            <div class="col-md-5">
+                <label class="form-label small text-secondary">Origin Factory</label>
+                <select id="factorySelect" class="form-select">
+                    <option value="FAC-01">FAC-01 (Cherlapally Assembly Unit)</option>
+                    <option value="FAC-02">FAC-02 (Jangaon Fabrication Plant)</option>
+                </select>
+            </div>
+            <div class="col-md-5">
+                <label class="form-label small text-secondary">Destination Hub</label>
+                <select id="hubSelect" class="form-select">
+                    <option value="HUB-01">HUB-01 (Jangaon Logistics Hub)</option>
+                    <option value="HUB-02">HUB-02 (Hanumakonda Sort Center)</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button class="btn btn-success w-100" onclick="findRoute()">
+                    <span id="routeSpinner" class="spinner-border spinner-border-sm me-1" style="display:none;"></span>
+                    Route
+                </button>
+            </div>
+        </div>
+        <div id="routeResult" class="p-3 rounded" style="display:none;"></div>
+    </div>
+</div>
+
+<script>
+async function tracePincode() {
+    const pin = document.getElementById('pincodeSelect').value;
+    const div = document.getElementById('traceResult');
+    const spinner = document.getElementById('traceSpinner');
+    
+    spinner.style.display = 'inline-block';
+    div.style.display = 'block';
+    div.className = 'p-3 rounded bg-light border';
+    div.innerHTML = '<span class="text-muted">Querying CognoDB OpenCypher engine...</span>';
+
+    try {
+        const res = await fetch(`/api/trace?pincode=${pin}`);
+        const data = await res.json();
+        spinner.style.display = 'none';
+
+        if (data.length === 0 || (data[0] && data[0].error)) {
+            div.className = 'p-3 rounded bg-warning-subtle text-dark border border-warning';
+            div.innerHTML = `⚠️ <strong>Empty State:</strong> ${data[0]?.error || 'No active delivery path mapped to this PIN code.'}`;
+            return;
+        }
+
+        const item = data[0];
+        div.className = 'p-3 rounded bg-light border';
+        div.innerHTML = `
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+                <span class="step-badge">Supplier</span> <strong>${item.supplier}</strong> ➔
+                <span class="step-badge">Factory</span> <strong>${item.factory}</strong> ➔
+                <span class="step-badge">Warehouse</span> <strong>${item.warehouse}</strong> ➔
+                <span class="step-badge">Hub</span> <strong>${item.hub}</strong> ➔
+                <span class="step-badge bg-success">PIN</span> <strong>${item.pincode} (${item.area})</strong>
+            </div>
+        `;
+    } catch (err) {
+        spinner.style.display = 'none';
+        div.className = 'p-3 rounded bg-danger-subtle text-danger border border-danger';
+        div.innerHTML = `❌ <strong>Connection Error:</strong> ${err.message}`;
+    }
+}
+
+async function findRoute() {
+    const fId = document.getElementById('factorySelect').value;
+    const hId = document.getElementById('hubSelect').value;
+    const div = document.getElementById('routeResult');
+    const spinner = document.getElementById('routeSpinner');
+    
+    spinner.style.display = 'inline-block';
+    div.style.display = 'block';
+    div.className = 'p-3 rounded bg-light border';
+    div.innerHTML = '<span class="text-muted">Calculating shortest active graph path...</span>';
+
+    try {
+        const res = await fetch(`/api/fastest-route?factoryId=${fId}&hubId=${hId}`);
+        const data = await res.json();
+        spinner.style.display = 'none';
+
+        if (data.error || data.message) {
+            div.className = 'p-3 rounded bg-warning-subtle text-dark border border-warning';
+            div.innerHTML = `⚠️ ${data.error || data.message}`;
+            return;
+        }
+
+        const nodesHtml = data.routeNodes.map(n => `<span class="node-pill">${n}</span>`).join(' ➔ ');
+        div.className = 'p-3 rounded bg-light border';
+        div.innerHTML = `
+            <div class="mb-2"><strong>Optimal Path:</strong> ${nodesHtml}</div>
+            <div class="text-success fw-bold">⚡ Total Transit Time: ${data.totalTransitHours} Hours</div>
+        `;
+    } catch (err) {
+        spinner.style.display = 'none';
+        div.className = 'p-3 rounded bg-danger-subtle text-danger border border-danger';
+        div.innerHTML = `❌ <strong>Connection Error:</strong> ${err.message}`;
+    }
+}
+</script>
+</body>
+</html>
