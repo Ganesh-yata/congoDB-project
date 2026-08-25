@@ -61,7 +61,6 @@ Open browser at http://localhost:8080 (or configured port). Automated seed execu
 ================================================================================
 5. DELIVERABLES & SUBMISSION LINKS
 ================================================================================
-- GitHub Repository : https://github.com/<YOUR-USERNAME>/cognodb-supply-chain-logistics[cite: 1]
-- Live Hosted Demo  : https://<YOUR-APP-NAME>.onrender.com[cite: 1]
-- Screen Recording  : https://www.loom.com/share/<YOUR-LOOM-ID>[cite: 1]
-- Submission Email  : hr@wexa.ai | Subject: CognoDB Assignment 2- Yata Ganesh[cite: 1]
+- GitHub Repository : https://github.com/Ganesh-yata/cognoDB-project
+- Live Hosted Demo  : https://congodb-project.onrender.com
+- Submission Email  : hr@wexa.ai 
